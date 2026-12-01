@@ -31,9 +31,14 @@ pipeline {
 
         stage('Build') {
             steps {
-                sh 'docker compose pull db'
+                script {
+                    def commit = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+                    env.TAG = "${env.BUILD_NUMBER}-${commit}"
+                }
                 sh 'docker compose build'
-                sh 'docker compose images'
+                sh 'docker tag notas-app:$TAG notas-app:latest'
+                sh 'docker tag notas-db:$TAG notas-db:latest'
+                sh 'docker images | grep notas'
             }
         }
 

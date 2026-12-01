@@ -1,6 +1,7 @@
 services:
   db:
-    image: postgres:16
+    build: ./db
+    image: notas-db:${TAG:-latest}
     container_name: notas_db
     env_file: .env
     volumes:
@@ -15,6 +16,7 @@ services:
 
   app:
     build: ./app
+    image: notas-app:${TAG:-latest}	
     container_name: notas_app
     env_file: .env
     ports:
