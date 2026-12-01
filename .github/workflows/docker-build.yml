@@ -27,7 +27,7 @@ jobs:
         run: docker compose up -d --wait
 
       - name: Prueba de integracion
-        run: docker exec -i notas_app python - < tests/test_integration.py
+        run: docker exec -i notas_app_x python - < tests/test_integration.py
 
       - name: Mostrar logs
         if: always()
