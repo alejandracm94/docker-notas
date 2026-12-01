@@ -9,26 +9,29 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar el código
+      - name: Descargar el codigo
         uses: actions/checkout@v4
+
+      - name: Calcular etiqueta de las imagenes
+        run: echo "TAG=${{ github.run_number }}-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
 
       - name: Crear .env desde el ejemplo
         run: cp .env.example .env
 
-      - name: Construir la imagen de la app
-        run: docker build -t notas-app ./app
-
-      - name: Construir con docker compose
-        run: docker compose build
+      - name: Construir las imagenes de los dos servicios
+        run: |
+          docker compose build
+          docker images | grep notas
 
       - name: Levantar los servicios
-        run: docker compose up -d
+        run: docker compose up -d --wait
 
-      - name: Probar la API
-        run: |
-          sleep 15
-          curl --fail http://localhost:5000/
-          docker compose ps
+      - name: Prueba de integracion
+        run: docker exec -i notas_app python - < tests/test_integration.py
+
+      - name: Mostrar logs
+        if: always()
+        run: docker compose logs --no-color
 
       - name: Apagar los servicios
         if: always()
