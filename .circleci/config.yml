@@ -27,7 +27,7 @@ jobs:
 
       - run:
           name: Prueba de integracion
-          command: docker exec -i notas_app python - < tests/test_integration.py
+          command: docker exec -i notas_app_x python - < tests/test_integration.py
 
       - run:
           name: Logs y apagado
