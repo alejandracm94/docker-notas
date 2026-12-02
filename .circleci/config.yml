@@ -30,6 +30,17 @@ jobs:
           command: docker exec -i notas_app python - < tests/test_integration.py
 
       - run:
+          name: Publicar las imagenes en Docker Hub
+          command: |
+            echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
+            for img in notas-app notas-db; do
+              docker tag $img:$TAG $DOCKERHUB_USER/$img:$TAG
+              docker tag $img:$TAG $DOCKERHUB_USER/$img:latest
+              docker push $DOCKERHUB_USER/$img:$TAG
+              docker push $DOCKERHUB_USER/$img:latest
+            done
+
+      - run:
           name: Logs y apagado
           when: always
           command: |
