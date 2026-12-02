@@ -1,0 +1,53 @@
+version: 2.1
+
+jobs:
+  build-and-test:
+    machine:
+      image: ubuntu-2204:current
+    steps:
+      - checkout
+
+      - run:
+          name: Calcular etiqueta de las imagenes
+          command: echo 'export TAG=${CIRCLE_BUILD_NUM}-$(echo $CIRCLE_SHA1 | cut -c1-7)' >> "$BASH_ENV"
+
+      - run:
+          name: Crear .env desde el ejemplo
+          command: cp .env.example .env
+
+      - run:
+          name: Construir las imagenes de los dos servicios
+          command: |
+            docker compose build
+            docker images | grep notas
+
+      - run:
+          name: Levantar los servicios
+          command: docker compose up -d --wait
+
+      - run:
+          name: Prueba de integracion
+          command: docker exec -i notas_app python - < tests/test_integration.py
+
+      - run:
+          name: Publicar las imagenes en Docker Hub
+          command: |
+            echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
+            for img in notas-app notas-db; do
+              docker tag $img:$TAG $DOCKERHUB_USER/$img:$TAG
+              docker tag $img:$TAG $DOCKERHUB_USER/$img:latest
+              docker push $DOCKERHUB_USER/$img:$TAG
+              docker push $DOCKERHUB_USER/$img:latest
+            done
+
+      - run:
+          name: Logs y apagado
+          when: always
+          command: |
+            docker compose logs --no-color
+            docker compose down -v
+
+workflows:
+  ci:
+    jobs:
+      - build-and-test
